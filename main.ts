@@ -30,7 +30,7 @@ import { LAMPORTS_PER_SOL, runBot, type OrderInput } from './vendor/makefun-bot.
 const SOL = Number(LAMPORTS_PER_SOL);
 
 // --- strategy knobs (tuned on the dev window, see README) ---
-const WINDOW_SLOTS = 1200; // tape window for flow / price-climb signals
+const WINDOW_SLOTS = 800; // tape window for flow / price-climb signals
 const MIN_AGE_SLOTS = 120; // skip the first ~48s of a curve's life
 const MIN_REAL_SOL = 12; // curve must already hold real SOL
 const MAX_REAL_SOL = 72; // stay clear of the completion cliff
@@ -41,9 +41,9 @@ const MIN_CLIMB = 0.22; // price gain across the window
 const MAX_CLIMB = 0.8; // beyond this the move is likely exhausted
 const NEAR_HIGH = 0.99; // price >= 99% of the window high
 const STAKE_SOL = 0.6;
-const ADD_STAKE_SOL = 0.5; // pyramid add size (still capped at 1% of real reserve)
-const MAX_COST_SOL = 2.5; // most paper SOL one coin may absorb, adds included
-const ADD_GAP_SLOTS = 25; // minimum slots between adds on one coin
+const ADD_STAKE_SOL = 0.65; // pyramid add size (still capped at 1% of real reserve)
+const MAX_COST_SOL = 3.2; // most paper SOL one coin may absorb, adds included
+const ADD_GAP_SLOTS = 20; // minimum slots between adds on one coin
 const ADD_MIN_RATIO = 1.03; // only add into a position already in profit
 const MIN_BUY_SOL = 0.03;
 const TAKE_PROFIT = 0.5; // sell when mark value >= cost * 1.50
@@ -52,8 +52,8 @@ const TRAIL_ARM = 0.2; // trailing stop arms after +20%
 const TRAIL_DROP = 0.12; // ...and fires 12% below the peak mark
 const MAX_HOLD_SLOTS = 1500; // then leave whatever the mark
 const FLOW_FLIP_SOL = -1.2; // net outflow in the short window = get out
-const BUY_SLIPPAGE_BPS = 500;
-const SELL_SLIPPAGE_BPS = 500;
+const BUY_SLIPPAGE_BPS = 800;
+const SELL_SLIPPAGE_BPS = 2000; // exits must fill in a dump; a failed sell retries lower
 const PROBE_SOL = 0.02;
 const PROBE_TARGET_MINTS = 24; // guardrail is 20; keep a small margin
 const PROBE_PACE_SLOTS = 1600; // one distinct mint per this many slots
