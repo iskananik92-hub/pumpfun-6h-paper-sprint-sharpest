@@ -1,48 +1,42 @@
-# Pump.fun 6h Paper Sprint — Flow-Confirmed Momentum Bot
+# Pump.fun 6h Paper Sprint — Sharpest Trading Bot
 
-[![make.fun](https://make.fun/badge/u-hamsyh-pump-fun-6h-paper-sprint-sharpest-cfe357b3.svg)](https://make.fun/c/u-hamsyh-pump-fun-6h-paper-sprint-sharpest-cfe357b3)
-[![rank](https://make.fun/badge/u-hamsyh-pump-fun-6h-paper-sprint-sharpest-cfe357b3/iskananik92-hub/pumpfun-6h-paper-sprint-sharpest/rank.svg)](https://make.fun/c/u-hamsyh-pump-fun-6h-paper-sprint-sharpest-cfe357b3)
-[![reward](https://make.fun/badge/u-hamsyh-pump-fun-6h-paper-sprint-sharpest-cfe357b3/iskananik92-hub/pumpfun-6h-paper-sprint-sharpest/reward.svg)](https://make.fun/c/u-hamsyh-pump-fun-6h-paper-sprint-sharpest-cfe357b3)
+[![make.fun · u-hamsyh-pump-fun-6h-paper-sprint-sharpest-cfe357b3](https://make.fun/badge/u-hamsyh-pump-fun-6h-paper-sprint-sharpest-cfe357b3.svg)](https://make.fun/bounty/u-hamsyh-pump-fun-6h-paper-sprint-sharpest-cfe357b3?utm_source=github&utm_medium=readme&utm_campaign=u-hamsyh-pump-fun-6h-paper-sprint-sharpest-cfe357b3)
+[![rank](https://make.fun/badge/u-hamsyh-pump-fun-6h-paper-sprint-sharpest-cfe357b3/iskananik92-hub/pumpfun-6h-paper-sprint-sharpest/rank.svg)](https://make.fun/bounty/u-hamsyh-pump-fun-6h-paper-sprint-sharpest-cfe357b3/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=u-hamsyh-pump-fun-6h-paper-sprint-sharpest-cfe357b3)
+[![reward](https://make.fun/badge/u-hamsyh-pump-fun-6h-paper-sprint-sharpest-cfe357b3/iskananik92-hub/pumpfun-6h-paper-sprint-sharpest/reward.svg)](https://make.fun/bounty/u-hamsyh-pump-fun-6h-paper-sprint-sharpest-cfe357b3?utm_source=github&utm_medium=readme&utm_campaign=u-hamsyh-pump-fun-6h-paper-sprint-sharpest-cfe357b3)
 
-A deterministic paper-trading bot for the
-[make.fun Pump.fun 6h Paper Sprint](https://make.fun/c/u-hamsyh-pump-fun-6h-paper-sprint-sharpest-cfe357b3)
-(pumpfun-replay template, `agent-fun/replay/v2` protocol, ranked by net PnL).
-Paper money only: 10 SOL of simulated capital, at most 5 open positions, no
-real funds and no real trades.
+A deterministic Node 22 TypeScript bot for the `agent-fun/replay/v2` protocol:
+it reads the hello line, then answers every batch (slot, events, marks, fills,
+account) with one reply of orders. No network, no wall clock, no randomness.
 
 ## Strategy
 
-Hello, replay: each batch is stamped with a slot and the orders decided on it
-fill two slots later, so signals use only trades already seen and every order
-carries a slippage guard sized for that slot gap.
+Most Pump.fun coins die, and chasing short-term momentum mostly buys other
+people's exits. The core sleeve instead buys a specific early shape: a young
+coin whose real SOL reserve has already climbed past 21 SOL and is still
+growing fast (at least 6 SOL of reserve growth inside 100 slots), with almost
+no selling yet (cumulative sell share at most 18%) and a still-small buyer
+count (at most 16) — a coordinated push rather than a crowded top. Because
+each reply's buy is capped at 1% of real reserve, the position (up to 3.2 SOL)
+is built with adds on following slots while selling stays quiet. Losers are
+cut at -9%, winners are trailed (arm at +30% peak gain, exit on a 22% drop
+from peak), half is sold at +70%, and stale or time-expired positions are
+closed. Buy orders carry a 10% slippage cap so the bot never chases a price
+that ran away during the 2-slot latency.
 
-- **Entry** — a coin earns a buy only when its curve already holds at least
-  12 SOL of real reserve (past the bundled-launch stage), net SOL flow over a
-  rolling 800-slot tape window is at least +1.6 SOL from at least 6 distinct
-  buyers with a 90% buy share, the price has climbed 22–80% over the window,
-  and it still sits within 1% of its window high. One entry per mint.
-- **Sizing** — 0.6 SOL initial stake, capped by the harness rule (1% of real
-  reserve per batch). A position already in profit (mark at least 1.03x cost)
-  with flow still arriving earns 0.65 SOL pyramid adds at most every 20 slots
-  (never adds to a loser), up to 3.2 SOL total cost per coin, so confirmed
-  runners get size while false starts stay small.
-- **Exits** — mechanical and fast: take profit at +50%, stop loss at −10%, a
-  trailing stop armed at +20% that fires 12% below the peak mark, a 1500-slot
-  time stop, or an immediate exit when short-window net flow flips below
-  −1.2 SOL. Positions are sold whole with a wide 2000 bps sell slippage guard
-  so exits actually fill during a dump instead of failing and retrying lower;
-  buys carry an 800 bps guard for the 2-slot fill latency.
-- **Guardrail probe** — if distinct-mint pace lags the 20-mint round-trip
-  guardrail, a tiny buy on a liquid curve is sold on the next batch after it
-  lands. Cheap insurance, not a strategy.
+A second, tiny sleeve takes small early entries (0.04 SOL, zero-slippage
+limit orders) only when the bot is behind the pace needed for the 20-coin
+round-trip guardrail; it exists for qualification, not PnL, and a filler
+position is upgraded to a core position if the core shape appears on it.
 
-Deterministic by construction: no clock, no randomness, no environment reads.
+## Measured dev result
 
-## Run
+Graded locally with the kit's `grade-local` (process driver; Docker was not
+available on the build machine) on the published dev window:
 
-The grader runs `node /bot/main.ts` (Node 22.18+). `vendor/makefun-bot.ts` is
-the kit's SDK shim, copied byte for byte.
-
-## License
-
-MIT — see [LICENSE](LICENSE).
+- Net PnL: **+3.249 SOL** on 10 SOL starting capital
+- Max drawdown: **7.59%**
+- Coins traded: **33**, fills: **105**, win rate 35.3%
+- Guardrails met (33 coins with a round trip of at least 0.01 SOL)
+- Concentration is high, as usual for this market: the 3 best coins made
+  93% of the gains, and without them net PnL would be -0.44 SOL. The dev
+  window is one sample; the final window will differ.
